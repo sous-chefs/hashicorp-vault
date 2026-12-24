@@ -27,7 +27,7 @@ Introduced: v5.0.0
 | `user`                 | String        | `vault`                          | Vault run-as user                                                   |
 | `group`                | String        | `vault`                          | Vault run-as group                                                  |
 | `config_file`          | String        | `/etc/vault.d/vault.(hcl\|json)` | Configuration file                                                  |
-| `vault_mode`                 | Symbol, String| `:server`                        | Vault service operation type                                        |
+| `vault_mode`           | Symbol,String | `:server`                        | Vault service operation type                                        |
 
 ## Generated unit options
 
