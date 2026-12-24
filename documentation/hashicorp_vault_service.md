@@ -2,7 +2,7 @@
 
 [Back to resource list](../README.md#resources)
 
-Creates a vault server or agent template JSON configuration
+Manages a Vault server or agent systemd service.
 
 Introduced: v5.0.0
 
@@ -27,7 +27,17 @@ Introduced: v5.0.0
 | `user`                 | String        | `vault`                          | Vault run-as user                                                   |
 | `group`                | String        | `vault`                          | Vault run-as group                                                  |
 | `config_file`          | String        | `/etc/vault.d/vault.(hcl\|json)` | Configuration file                                                  |
-| `mode`                 | Symbol, String| `:server`                        | Vault service operation type                                        |
+| `vault_mode`                 | Symbol, String| `:server`                        | Vault service operation type                                        |
+
+## Generated unit options
+
+- `config_dir` defaults to `/etc/vault.d`. Agents load `vault.hcl` or `vault.json` from this directory according to `config_type`. An explicit `config_file` wins.
+- `single_file true` restricts a server to the selected file and requires a nonempty file before startup. The default server behaviour loads the entire directory.
+- `limit_nofile` sets the positive file descriptor limit (default 65536).
+- `restart_delay` sets the delay in seconds after failure (default 5, zero allowed).
+- `stop_timeout` sets the positive shutdown timeout in seconds (default 30).
+
+A custom `systemd_unit_content` replaces the entire generated unit.
 
 ## Examples
 
@@ -44,6 +54,11 @@ end
 ```ruby
 hashicorp_vault_service 'vault' do
   config_type :json
+  single_file true
+  config_dir '/srv/vault'
+  limit_nofile 131072
+  restart_delay 10
+  stop_timeout 90
   action %i(create enable start)
 end
 ```
@@ -52,7 +67,7 @@ end
 
 ```ruby
 hashicorp_vault_service 'vault-agent' do
-  mode :agent
+  vault_mode :agent
 
   action %i(create enable start)
 end

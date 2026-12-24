@@ -92,6 +92,7 @@ module Vault
       end
 
       def default_vault_unit_content
+        use_file = vault_mode.eql?(:agent) || single_file
         unit_content = {
           'Unit' => {
             'After' => [
@@ -115,16 +116,16 @@ module Vault
             'AmbientCapabilities' => 'CAP_IPC_LOCK',
             'CapabilityBoundingSet' => 'CAP_SYSLOG CAP_IPC_LOCK',
             'NoNewPrivileges' => 'yes',
-            'ExecStart' => "#{vault_binary_path} #{vault_mode} -config=#{vault_mode.eql?(:server) ? config_dir : config_file}",
+            'ExecStart' => "#{vault_binary_path} #{vault_mode} -config=#{use_file ? config_file : config_dir}",
             'ExecReload' => '/bin/kill --signal HUP $MAINPID',
             'KillMode' => 'process',
             'KillSignal' => 'SIGINT',
             'Restart' => 'on-failure',
-            'RestartSec' => 5,
-            'TimeoutStopSec' => 30,
+            'RestartSec' => restart_delay,
+            'TimeoutStopSec' => stop_timeout,
             'StartLimitInterval' => 60,
             'StartLimitBurst' => 3,
-            'LimitNOFILE' => 65536,
+            'LimitNOFILE' => limit_nofile,
             'LimitMEMLOCK' => 'infinity',
           },
           'Install' => {
@@ -132,11 +133,10 @@ module Vault
           },
         }
 
-        case vault_mode
-        when :server
-          unit_content['Unit']['ConditionPathIsDirectory'] = [ config_dir ]
-        when :agent
+        if use_file
           unit_content['Unit']['ConditionFileNotEmpty'] = [ config_file ]
+        else
+          unit_content['Unit']['ConditionPathIsDirectory'] = [ config_dir ]
         end
         unit_content['Unit'] = unit_content['Unit'].sort.to_h
 

@@ -51,7 +51,7 @@ property :group, String,
           description: 'Set to override default vault group. Defaults to vault.'
 
 property :config_file, String,
-          default: lazy { default_vault_config_file(:hcl) },
+          default: lazy { "#{config_dir}/vault.#{config_type}" },
           description: 'Set to override vault configuration file. Defaults to /etc/vault.d/vault.hcl'
 
 property :config_dir, String,
@@ -63,6 +63,18 @@ property :vault_mode, [String, Symbol],
           equal_to: [:server, :agent],
           default: :server,
           description: 'Vault service operation mode. Defaults to server.'
+
+property :single_file, [true, false], default: false,
+                                      description: 'Load only config_file for a server instead of every file under config_dir.'
+
+property :limit_nofile, Integer, default: 65536,
+                                 callbacks: { 'must be positive' => ->(value) { value > 0 } }
+
+property :restart_delay, Integer, default: 5,
+                                  callbacks: { 'must be non-negative' => ->(value) { value >= 0 } }
+
+property :stop_timeout, Integer, default: 30,
+                                 callbacks: { 'must be positive' => ->(value) { value > 0 } }
 
 action_class do
   def do_service_action(resource_action)
