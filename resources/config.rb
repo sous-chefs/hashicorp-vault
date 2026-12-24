@@ -34,7 +34,7 @@ property :group, String,
 
 property :mode, String,
           default: '0640',
-          description: 'Set to override default vault config file mode. Defaults to 0600.'
+          description: 'Set to override default vault config file mode. Defaults to 0640.'
 
 property :config_file, String,
           default: lazy { default_vault_config_file(:json) },
@@ -60,51 +60,60 @@ property :config, Hash,
           default: lazy { default_vault_config_json },
           description: 'Vault server configuration as a ruby Hash.'
 
+property :remove_default_hcl, [true, false],
+          default: lazy { config_file == default_vault_config_file(:json) },
+          description: 'Remove the package HCL file after writing the default JSON configuration.'
+
 action_class do
-  include Vault::Cookbook::Helpers
-  include Vault::Cookbook::ResourceHelpers
-end
+  def canonical_json(value)
+    case value
+    when Hash
+      normalized = value.transform_keys(&:to_s)
+      raise ArgumentError, 'Duplicate Vault JSON key after string conversion' unless normalized.size == value.size
 
-load_current_value do |new_resource|
-  current_value_does_not_exist! unless ::File.exist?(new_resource.config_file)
-
-  require 'json'
-  config JSON.parse(::File.read(new_resource.config_file)) if ::File.exist?(new_resource.config_file)
+      normalized.sort.to_h.transform_values { |child| canonical_json(child) }
+    when Array
+      value.map { |child| canonical_json(child) }
+    else
+      value
+    end
+  end
 end
 
 action :create do
-  edit_resource(:file, '/etc/vault.d/vault.hcl') { action(:delete) } if ::File.exist?('/etc/vault.d/vault.hcl')
+  require 'json'
+  rendered = JSON.pretty_generate(canonical_json(new_resource.config)).concat("\n")
 
-  converge_if_changed do
-    chef_gem 'deepsort' do
-      compile_time true
-    end
+  directory ::File.dirname(new_resource.config_file) do
+    owner new_resource.owner
+    group new_resource.group
+    mode '0750'
+    recursive true
+    not_if { ::File.directory?(::File.dirname(new_resource.config_file)) }
+  end
 
-    directory ::File.dirname(new_resource.config_file) do
-      owner new_resource.owner
-      group new_resource.group
-      mode '0750'
+  file new_resource.config_file do
+    content rendered
+    owner new_resource.owner
+    group new_resource.group
+    mode new_resource.mode
+    sensitive new_resource.sensitive
+    backup false
+  end
 
-      action :create
-    end
-
-    require 'json'
-    require 'deepsort'
-
-    file new_resource.config_file do
-      content JSON.pretty_generate(new_resource.config.map { |key, val| [key.to_s, val] }.to_h.deep_sort).concat("\n")
-
-      owner new_resource.owner
-      group new_resource.group
-      mode '0640'
-
-      sensitive new_resource.sensitive
-
-      action :create
+  if new_resource.remove_default_hcl && new_resource.config_file != '/etc/vault.d/vault.hcl'
+    file '/etc/vault.d/vault.hcl' do
+      sensitive true
+      backup false
+      action :delete
     end
   end
 end
 
 action :delete do
-  edit_resource(:file, new_resource.config_file) { action(:delete) }
+  file new_resource.config_file do
+    sensitive new_resource.sensitive
+    backup false
+    action :delete
+  end
 end
