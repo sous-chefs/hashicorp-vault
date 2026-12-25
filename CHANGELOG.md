@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [7.1.0](https://github.com/sous-chefs/hashicorp-vault/compare/v7.0.0...v7.1.0) (2026-12-25)
+
+
+### Features
+
+* select Vault service configuration files and tune systemd limits ([#294](https://github.com/sous-chefs/hashicorp-vault/issues/294)) ([2b25fad](https://github.com/sous-chefs/hashicorp-vault/commit/2b25fad157c5ca88a845dc2fa1ad5c32864da404))
+
+
+### Bug Fixes
+
+* converge Vault JSON files without disturbing other instances ([#293](https://github.com/sous-chefs/hashicorp-vault/issues/293)) ([05d925e](https://github.com/sous-chefs/hashicorp-vault/commit/05d925e37586619c41bd3007ee64a17164b2e53d))
+* render scalar Vault HCL lists and preserve typed settings ([#295](https://github.com/sous-chefs/hashicorp-vault/issues/295)) ([27acdf2](https://github.com/sous-chefs/hashicorp-vault/commit/27acdf2df8d59b377a4baa9027d8bb4b0dbdf52a))
+
 ## [7.0.0](https://github.com/sous-chefs/hashicorp-vault/compare/v6.3.23...v7.0.0) (2026-11-10)
 
 
