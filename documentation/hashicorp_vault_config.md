@@ -22,6 +22,12 @@ Introduced: v5.0.0
 | `sensitive`            | True, False   | `true`                           | Set template to sensitive by default                                |
 | `config`               | Hash          | `{}`                             | Vault configuration                                                 |
 
+## File management
+
+Chef manages permissions and ownership on every run and replaces malformed JSON with the declared content. Keys are sorted at every level. Arrays retain their input order. String and symbol keys that would generate the same name are rejected. File backups are disabled to avoid copying credentials.
+
+The default JSON file replaces the package HCL file only after a successful write. Custom JSON destinations preserve the package file. Override this behaviour with `remove_default_hcl`. Missing parent directories are created with mode 0750 on the final directory. Existing parent ownership and permissions are preserved.
+
 ## Examples
 
 ```ruby
@@ -66,5 +72,5 @@ end
 ```ruby
 hashicorp_vault_config 'vault' do
   action :delete
-  end
+end
 ```
