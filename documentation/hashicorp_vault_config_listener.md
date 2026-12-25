@@ -25,12 +25,19 @@ Introduced: v5.0.0
 | `type`                 | String, Symbol| `new_resource.name`              | Configuration stanza type                                           |
 | `options`              | Hash          | `{}`                             | Options for the configuration stanza                                |
 
+## Rendering options
+
+All HCL resources accept a mix of symbol and string option keys. Specify each key once. Scalar arrays retain their order, including empty arrays. Arrays of hashes continue to generate repeated blocks such as `retry_join`. Keep block lists separate from scalar lists.
+
+Supply plain strings. The renderer quotes them and escapes embedded quotes, backslashes and line breaks. Numeric values, including finite decimals, remain unquoted. Each line in a description is a separate comment.
+
 ## Examples
 
 ```ruby
 hashicorp_vault_config_listener 'tcp' do
   options(
     'address' => '127.0.0.1:8200',
+    'x_forwarded_for_authorized_addrs' => ['127.0.0.1/32', '::1/128'],
     'cluster_address' => '127.0.0.1:8201',
     'tls_cert_file' => '/opt/vault/tls/tls.crt',
     'tls_key_file' => '/opt/vault/tls/tls.key',

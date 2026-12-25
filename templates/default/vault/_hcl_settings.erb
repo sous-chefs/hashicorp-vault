@@ -1,25 +1,13 @@
-<% @properties.filter { |_, v| !(v.is_a?(Array) || v.is_a?(Hash)) }.sort.each do |key, value| -%>
-<%= vault_hcl_key(key.to_s) %> <%= vault_hcl_value(value) %>
+<% settings, blocks = vault_hcl_settings(@properties) -%>
+<% settings.each do |key, value| -%>
+<%= key %> = <%= vault_hcl_value(value) %>
 <% end -%>
-<% unless @properties.filter { |_, v| v.is_a?(Array) || v.is_a?(Hash) }.empty? -%>
+<% blocks.each do |key, value| -%>
+<% array_wrap(value).each do |entry| -%>
+<% raise ArgumentError, 'Expected a list of HCL blocks' unless entry.is_a?(Hash) -%>
 
-<% @properties.sort.each_with_index do |(key, value), index| -%>
-<% if value.is_a?(Array) -%>
-<% value.each do |val| %>
-<%= vault_hcl_key(key.to_s) %> {
-<%= template_partial_indent(render('vault/_hcl_settings.erb', cookbook: 'hashicorp-vault', variables: { properties: val }), 1) %>
+<%= vault_hcl_key(key) %> {
+<%= template_partial_indent(render('vault/_hcl_settings.erb', cookbook: 'hashicorp-vault', variables: { properties: entry }), 1) %>
 }
-<% if index < (@properties.count - 1) %>
-
-<% end -%>
-<% end -%>
-<% elsif value.is_a?(Hash) -%>
-<%= vault_hcl_key(key.to_s) %> {
-<%= template_partial_indent(render('vault/_hcl_settings.erb', cookbook: 'hashicorp-vault', variables: { properties: value }), 1) %>
-}
-<% if index < (@properties.count - 1) %>
-
-<% end -%>
-<% end -%>
 <% end -%>
 <% end -%>

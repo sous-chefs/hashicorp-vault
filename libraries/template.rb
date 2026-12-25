@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'json'
+
 module Vault
   module Cookbook
     module TemplateHelpers
@@ -13,16 +15,23 @@ module Vault
         VAULT_HCL_CONFIG_BLOCK.include?(key) ? key : "#{key} ="
       end
 
+      def vault_hcl_settings(properties)
+        normalized = properties.transform_keys(&:to_s)
+        raise ArgumentError, 'Duplicate HCL option name' unless normalized.size == properties.size
+
+        normalized.sort.partition do |_, value|
+          !value.is_a?(Hash) && !(value.is_a?(Array) && value.any?(Hash))
+        end
+      end
+
       def vault_hcl_value(value)
         case value
-        when TrueClass, FalseClass, Array
-          value.to_s
-        when String
-          "\"#{value}\""
-        when Integer
-          value
+        when Array
+          "[#{value.map { |entry| vault_hcl_value(entry) }.join(', ')}]"
+        when TrueClass, FalseClass, Integer, Float, String
+          JSON.generate(value)
         else
-          raise ArgumentError, "vault_hcl_value: Unsupported variable type #{value.class}. Value: #{value}."
+          raise ArgumentError, "Unsupported HCL value type #{value.class}"
         end
       end
 

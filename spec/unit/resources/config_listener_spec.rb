@@ -72,4 +72,28 @@ describe 'hashicorp_vault_config_listener' do
         .with_content(/  tls_disable = false/)
     end
   end
+
+  context 'with mixed keys and a list of trusted addresses' do
+    recipe do
+      hashicorp_vault_config_listener 'tcp' do
+        description "First line\r\nsecond line\nthird line"
+        options(
+          'address' => '127.0.0.1:8200',
+          x_forwarded_for_authorized_addrs: ['127.0.0.1/32', '::1/128'],
+          'telemetry' => { unauthenticated_metrics_access: false },
+          'tls_cert_file' => "a \"quote\" \\ path\nfile"
+        )
+      end
+    end
+
+    it 'retains scalar arrays and nested blocks and comments every description line' do
+      expect(chef_run).to render_file('/etc/vault.d/config_listener_tcp.hcl').with_content { |content|
+        expect(HCL::Checker.valid?(content)).to be true
+        expect(content).to include("# First line\n# second line\n# third line")
+        expect(content).to include('x_forwarded_for_authorized_addrs = ["127.0.0.1/32", "::1/128"]')
+        expect(content).to include('telemetry {', 'unauthenticated_metrics_access = false')
+        expect(content).to include('tls_cert_file = "a \"quote\" \\\\ path\\nfile"')
+      }
+    end
+  end
 end
